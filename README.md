@@ -26,7 +26,7 @@ A full-stack MERN app. The **React** frontend (Vite, react-router-dom, Axios) ta
 ### Project structure
 
 ```
-101577027_comp3123_assignment2/
+101577027_comp3123_assignment2_reactjs/
 ├── docker-compose.yml        # mongo, mongo-express, backend, frontend
 ├── .env.example              # variables used by docker-compose
 ├── postman/                  # updated Postman collection
@@ -61,8 +61,8 @@ A full-stack MERN app. The **React** frontend (Vite, react-router-dom, Axios) ta
 Requires Docker Desktop.
 
 ```bash
-git clone https://github.com/smores1337/101577027_comp3123_assignment2.git
-cd 101577027_comp3123_assignment2
+git clone https://github.com/smores1337/101577027_comp3123_assignment2_reactjs.git
+cd 101577027_comp3123_assignment2_reactjs
 cp .env.example .env          # then edit JWT_SECRET and MONGO_EXPRESS_PASSWORD
 docker compose up --build
 ```
