@@ -1,0 +1,414 @@
+{
+  "info": {
+    "name": "COMP3123 Assignment 2 - Employee Management API",
+    "description": "Updated collection for Assignment 2: auth, employee CRUD, search API and profile picture upload. Run folders in order. Set {{baseUrl}} (default http://localhost:3000). For upload requests, choose an image file in the form-data 'profile_picture' field before sending.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "userA", "value": "alice_demo" },
+    { "key": "userAEmail", "value": "alice@example.com" },
+    { "key": "userB", "value": "bob_demo" },
+    { "key": "userBEmail", "value": "bob@example.com" },
+    { "key": "password", "value": "Password123" },
+    { "key": "tokenA", "value": "" },
+    { "key": "tokenB", "value": "" },
+    { "key": "eidA", "value": "" },
+    { "key": "eidB", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('status ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        }
+      ]
+    },
+    {
+      "name": "1. User - Signup & Login",
+      "item": [
+        {
+          "name": "Signup User A (201)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created (or 409 if already run)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/user/signup",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{userA}}\",\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"{{password}}\"\n}" }
+          }
+        },
+        {
+          "name": "Signup User B (201)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created (or 409 if already run)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/user/signup",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{userB}}\",\n  \"email\": \"{{userBEmail}}\",\n  \"password\": \"{{password}}\"\n}" }
+          }
+        },
+        {
+          "name": "Signup duplicate (409)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/user/signup",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{userA}}\",\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"{{password}}\"\n}" }
+          }
+        },
+        {
+          "name": "Signup invalid email / weak password (400)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+            "pm.test('field errors returned', () => pm.expect(pm.response.json().errors).to.be.an('array').that.is.not.empty);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/user/signup",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"x\",\n  \"email\": \"not-an-email\",\n  \"password\": \"short\"\n}" }
+          }
+        },
+        {
+          "name": "Login User A with username (200)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('JWT returned', () => pm.expect(body.jwt_token).to.be.a('string'));",
+            "pm.collectionVariables.set('tokenA', body.jwt_token);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/user/login",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"{{password}}\"\n}" }
+          }
+        },
+        {
+          "name": "Login User B with email (200)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('tokenB', pm.response.json().jwt_token);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/user/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userBEmail}}\",\n  \"password\": \"{{password}}\"\n}" }
+          }
+        },
+        {
+          "name": "Login invalid credentials (401)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/user/login",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"WrongPass999\"\n}" }
+          }
+        },
+        {
+          "name": "Login missing credentials (400)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/user/login",
+            "body": { "mode": "raw", "raw": "{}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Employees - CRUD (User A)",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenA}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Create employee with picture (201)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "const body = pm.response.json();",
+            "pm.collectionVariables.set('eidA', body.employee_id);",
+            "pm.test('profile_picture returned (if a file was chosen)', () => pm.expect(body.employee).to.have.property('profile_picture'));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/emp/employees",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "first_name", "value": "Alice", "type": "text" },
+                { "key": "last_name", "value": "Smith", "type": "text" },
+                { "key": "email", "value": "alice.smith@company.com", "type": "text" },
+                { "key": "position", "value": "Software Developer", "type": "text" },
+                { "key": "salary", "value": "85000", "type": "text" },
+                { "key": "date_of_joining", "value": "2024-05-01", "type": "text" },
+                { "key": "department", "value": "Engineering", "type": "text" },
+                { "key": "profile_picture", "type": "file", "src": [], "description": "Choose a JPEG/PNG/WebP under 2 MB" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create employee JSON, no picture (201)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/emp/employees",
+            "body": { "mode": "raw", "raw": "{\n  \"first_name\": \"Carlos\",\n  \"last_name\": \"Diaz\",\n  \"email\": \"carlos.diaz@company.com\",\n  \"position\": \"QA Analyst\",\n  \"salary\": 62000,\n  \"date_of_joining\": \"2023-09-15\",\n  \"department\": \"Quality\"\n}" }
+          }
+        },
+        {
+          "name": "Create employee invalid fields (400)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/emp/employees",
+            "body": { "mode": "raw", "raw": "{\n  \"first_name\": \"\",\n  \"email\": \"bad\",\n  \"salary\": -5,\n  \"date_of_joining\": \"not-a-date\"\n}" }
+          }
+        },
+        {
+          "name": "Create employee wrong file type (400)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/emp/employees",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "first_name", "value": "Bad", "type": "text" },
+                { "key": "last_name", "value": "Upload", "type": "text" },
+                { "key": "email", "value": "bad.upload@company.com", "type": "text" },
+                { "key": "position", "value": "Tester", "type": "text" },
+                { "key": "salary", "value": "50000", "type": "text" },
+                { "key": "date_of_joining", "value": "2024-01-01", "type": "text" },
+                { "key": "department", "value": "Quality", "type": "text" },
+                { "key": "profile_picture", "type": "file", "src": [], "description": "Choose a .txt or .pdf file to see the 400 rejection" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List employees (200)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/emp/employees" }
+        },
+        {
+          "name": "Get employee by id (200)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/emp/employees/{{eidA}}" }
+        },
+        {
+          "name": "Get employee invalid id (400)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/emp/employees/not-an-id" }
+        },
+        {
+          "name": "Get employee non-existent (404)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/emp/employees/64b7f9f9f9f9f9f9f9f9f9f9" }
+        },
+        {
+          "name": "Update employee + replace picture (200)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/emp/employees/{{eidA}}",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "position", "value": "Senior Software Developer", "type": "text" },
+                { "key": "salary", "value": "98000", "type": "text" },
+                { "key": "profile_picture", "type": "file", "src": [], "description": "Optional: choose a new image" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search by department (200)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('all results match', () => pm.response.json().forEach(e => pm.expect(e.department.toLowerCase()).to.include('engin')));"
+          ] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/emp/employees/search?department=engin", "host": ["{{baseUrl}}"], "path": ["api", "v1", "emp", "employees", "search"], "query": [{ "key": "department", "value": "engin" }] } }
+        },
+        {
+          "name": "Search by department + position (200)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/emp/employees/search?department=Engineering&position=Developer", "host": ["{{baseUrl}}"], "path": ["api", "v1", "emp", "employees", "search"], "query": [{ "key": "department", "value": "Engineering" }, { "key": "position", "value": "Developer" }] } }
+        },
+        {
+          "name": "Search regex characters are escaped (200, empty)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('empty array', () => pm.expect(pm.response.json()).to.eql([]));"
+          ] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/emp/employees/search?position=.*", "host": ["{{baseUrl}}"], "path": ["api", "v1", "emp", "employees", "search"], "query": [{ "key": "position", "value": ".*" }] } }
+        },
+        {
+          "name": "Search with no params (400)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/emp/employees/search" }
+        }
+      ]
+    },
+    {
+      "name": "3. Security & Ownership",
+      "item": [
+        {
+          "name": "List employees without token (401)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/emp/employees" }
+        },
+        {
+          "name": "List employees with invalid token (401)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "not.a.valid.token", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/emp/employees" }
+        },
+        {
+          "name": "User B creates own employee (201)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('eidB', pm.response.json().employee_id);"
+          ] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenB}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/emp/employees",
+            "body": { "mode": "raw", "raw": "{\n  \"first_name\": \"Bob\",\n  \"last_name\": \"Jones\",\n  \"email\": \"bob.jones@company.com\",\n  \"position\": \"Software Developer\",\n  \"salary\": 70000,\n  \"date_of_joining\": \"2022-02-10\",\n  \"department\": \"Engineering\"\n}" }
+          }
+        },
+        {
+          "name": "User B list does not include User A's employees (200)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const ids = pm.response.json().map(e => e._id);",
+            "pm.test('no User A employee', () => pm.expect(ids).to.not.include(pm.collectionVariables.get('eidA')));"
+          ] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenB}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/emp/employees" }
+        },
+        {
+          "name": "User B search does not leak User A's employees (200)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const ids = pm.response.json().map(e => e._id);",
+            "pm.test('no User A employee', () => pm.expect(ids).to.not.include(pm.collectionVariables.get('eidA')));"
+          ] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenB}}", "type": "string" }] }, "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/emp/employees/search?department=Engineering", "host": ["{{baseUrl}}"], "path": ["api", "v1", "emp", "employees", "search"], "query": [{ "key": "department", "value": "Engineering" }] } }
+        },
+        {
+          "name": "User B GET User A's employee (403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+          ] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenB}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/emp/employees/{{eidA}}" }
+        },
+        {
+          "name": "User B PUT User A's employee (403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+          ] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenB}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/emp/employees/{{eidA}}",
+            "body": { "mode": "raw", "raw": "{\n  \"salary\": 1\n}" }
+          }
+        },
+        {
+          "name": "User B DELETE User A's employee (403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+          ] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenB}}", "type": "string" }] }, "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/emp/employees?eid={{eidA}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "emp", "employees"], "query": [{ "key": "eid", "value": "{{eidA}}" }] } }
+        },
+        {
+          "name": "User A GET User B's employee (403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+          ] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenA}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/emp/employees/{{eidB}}" }
+        },
+        {
+          "name": "User A DELETE own employee (204)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+          ] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenA}}", "type": "string" }] }, "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/emp/employees?eid={{eidA}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "emp", "employees"], "query": [{ "key": "eid", "value": "{{eidA}}" }] } }
+        },
+        {
+          "name": "Unknown route (404)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/does-not-exist" }
+        }
+      ]
+    },
+    {
+      "name": "4. Rate limit (run last)",
+      "description": "Use the Collection Runner with ~12 iterations on this request: after AUTH_RATE_LIMIT_MAX attempts (default 10 per 15 min) the API returns 429.",
+      "item": [
+        {
+          "name": "Repeated bad login -> eventually 429",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('401 or 429', () => pm.expect(pm.response.code).to.be.oneOf([401, 429]));",
+            "if (pm.response.code === 429) console.log('Rate limited:', pm.response.json().message);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/user/login",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"WrongPass999\"\n}" }
+          }
+        }
+      ]
+    }
+  ]
+}
