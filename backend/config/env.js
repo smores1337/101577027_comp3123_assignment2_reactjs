@@ -1,4 +1,7 @@
-require('dotenv').config({ quiet: true });
+const path = require('path');
+
+// Always load backend/.env, whatever directory the server is started from.
+require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
 
 const required = ['MONGODB_URI', 'JWT_SECRET'];
 const missing = required.filter((key) => !process.env[key]);
