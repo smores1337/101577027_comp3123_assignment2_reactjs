@@ -1,6 +1,7 @@
 # COMP 3123 Assignment 2 – Employee Management (MERN)
 
-**Student ID:** 101577027
+**Student ID:** 101577027  
+**Course:** COMP 3123 Full Stack
 
 A full-stack MERN app. The **React** frontend (Vite, react-router-dom, Axios) talks to a secured **Node.js / Express** REST API (from Assignment 1, updated). The API stores data in **MongoDB** through Mongoose. Users sign up, log in with a JWT, and manage **their own** employees: list, search, add, view, update and delete, each with an optional profile picture. All of it runs with one command through **Docker Compose**: MongoDB, mongo-express, the backend and the frontend.
 
@@ -244,8 +245,3 @@ Base URL: `http://localhost:3000`. Errors always have the shape `{ "status": fal
 * `VITE_API_BASE_URL` is baked in at build time. Changing it requires rebuilding the frontend image.
 * There is no pagination on the employee list. That is fine for course-sized data.
 
----
-
-## 10. AI usage
-
-Generative AI (Claude) was used to help scaffold and review parts of this project, as permitted by the course policy. See the AI Usage Declaration form submitted on D2L.
